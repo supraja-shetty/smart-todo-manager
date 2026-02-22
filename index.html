@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart To-Do Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4">
+
+<div class="max-w-3xl mx-auto bg-white shadow-lg rounded-xl p-6">
+  <h1 class="text-2xl font-bold text-center mb-4">Smart To-Do Manager</h1>
+
+  <!-- Add Task -->
+  <div class="grid md:grid-cols-5 gap-2 mb-4">
+    <input id="title" type="text" placeholder="Task title"
+      class="border p-2 rounded col-span-2">
+      
+    <input id="category" type="text" placeholder="Category"
+      class="border p-2 rounded">
+
+    <input id="dueDate" type="date"
+      class="border p-2 rounded">
+
+    <button onclick="addTask()"
+      class="bg-blue-500 text-white rounded p-2 hover:bg-blue-600">
+      Add
+    </button>
+  </div>
+
+  <!-- Search & Filter -->
+  <div class="grid md:grid-cols-3 gap-2 mb-4">
+    <input id="search" type="text" placeholder="Search..."
+      class="border p-2 rounded" onkeyup="loadTasks()">
+
+    <select id="statusFilter" onchange="loadTasks()" class="border p-2 rounded">
+      <option value="">All Status</option>
+      <option value="Pending">Pending</option>
+      <option value="Completed">Completed</option>
+    </select>
+
+    <input id="categoryFilter" type="text" placeholder="Filter by Category"
+      class="border p-2 rounded" onkeyup="loadTasks()">
+  </div>
+
+  <!-- Task List -->
+  <div id="taskList" class="space-y-2"></div>
+</div>
+
+<script>
+const API = "http://localhost:5000/tasks";
+
+async function loadTasks() {
+  const res = await fetch(API);
+  let tasks = await res.json();
+
+  const search = document.getElementById("search").value.toLowerCase();
+  const status = document.getElementById("statusFilter").value;
+  const categoryFilter = document.getElementById("categoryFilter").value.toLowerCase();
+
+  tasks = tasks.filter(task =>
+    task.title.toLowerCase().includes(search) &&
+    task.category.toLowerCase().includes(categoryFilter) &&
+    (status === "" || task.status === status)
+  );
+
+  const list = document.getElementById("taskList");
+  list.innerHTML = "";
+
+  tasks.forEach(task => {
+    list.innerHTML += `
+      <div class="flex justify-between items-center bg-gray-50 p-3 rounded shadow">
+        <div>
+          <h3 class="font-semibold ${task.status === 'Completed' ? 'line-through text-gray-400' : ''}">
+            ${task.title}
+          </h3>
+          <p class="text-sm text-gray-500">
+            ${task.category} | Due: ${task.dueDate} | ${task.status}
+          </p>
+        </div>
+        <div class="space-x-2">
+          <button onclick="toggleStatus(${task.id})"
+            class="bg-green-500 text-white px-2 py-1 rounded text-sm">
+            Toggle
+          </button>
+          <button onclick="deleteTask(${task.id})"
+            class="bg-red-500 text-white px-2 py-1 rounded text-sm">
+            Delete
+          </button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+async function addTask() {
+  const title = document.getElementById("title").value;
+  const category = document.getElementById("category").value;
+  const dueDate = document.getElementById("dueDate").value;
+
+  if (!title || !category || !dueDate) {
+    alert("All fields required");
+    return;
+  }
+
+  await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, category, dueDate })
+  });
+
+  document.getElementById("title").value = "";
+  document.getElementById("category").value = "";
+  document.getElementById("dueDate").value = "";
+
+  loadTasks();
+}
+
+async function toggleStatus(id) {
+  await fetch(`${API}/${id}`, { method: "PUT" });
+  loadTasks();
+}
+
+async function deleteTask(id) {
+  await fetch(`${API}/${id}`, { method: "DELETE" });
+  loadTasks();
+}
+
+loadTasks();
+</script>
+
+</body>
+</html>
